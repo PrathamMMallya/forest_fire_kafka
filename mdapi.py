@@ -74,14 +74,10 @@ def load_config():
 
 config_file = load_config()
 
-# Fetching Information from 'config.json' (with environment variable override for credential safety)
+# Fetching Information from 'config.json'
 user_creds = config_file['user_credentials']
-username = os.environ.get("MOSDAC_USERNAME") or user_creds.get("username/email", "")
-if username == "${MOSDAC_USERNAME}":
-    username = os.environ.get("MOSDAC_USERNAME", "")
-password = os.environ.get("MOSDAC_PASSWORD") or user_creds.get("password", "")
-if password == "${MOSDAC_PASSWORD}":
-    password = os.environ.get("MOSDAC_PASSWORD", "")
+username = user_creds.get("username/email", "")
+password = user_creds.get("password", "")
 
 download_settings = config_file['download_settings']
 
