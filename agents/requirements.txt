@@ -1,0 +1,19 @@
+# Multi-Agent System Dependencies
+
+cohere>=5.10.1
+python-dotenv>=1.0.0
+
+# Kafka + HTTP clients
+confluent-kafka>=2.6.1
+requests>=2.31.0
+
+# Web API
+flask>=3.0.0
+flask-cors>=4.0.0
+
+# Geospatial helpers (optional for H3; SearchAgent works without it)
+h3>=4.0
+
+# Utilities
+numpy>=1.24.0
+tqdm>=4.66.0

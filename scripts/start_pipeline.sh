@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Start the end-to-end wildfire streaming pipeline on localhost.
 #   infra:   Kafka (docker) + Elasticsearch (docker)
-#   services: producer, streams, detector, indexer, notifier, dashboard(:9991)
+#   services: producer, streams, detector, indexer, notifier, api(:9992)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -50,9 +50,11 @@ echo $! >"$LOGS/producer.pid"
 
 echo
 echo "Pipeline is live:"
-echo "  dashboard   http://localhost:9991"
-echo "  api stats   http://localhost:9991/api/stats"
-echo "  metrics     http://localhost:9991/metrics"
+echo "  api         http://localhost:9992"
+echo "  api stats   http://localhost:9992/api/stats"
+echo "  metrics     http://localhost:9992/metrics"
+echo "  dashboard   http://localhost:9991  (frontend/react-app: npm run dev)"
 echo "  kafka ui    docker compose -f deploy/docker-compose.yml --profile ui up -d"
 echo "  kibana      docker compose -f deploy/docker-compose.yml --profile kibana up -d"
-echo "stop: ./scripts/stop_pipeline.sh"
+echo "  agents      docker compose -f deploy/docker-compose.yml --profile agents up -d  (port 6942)"
+echo "stop: ./scripts/stop_pipeline.sh --infra  # or --all to stop everything"

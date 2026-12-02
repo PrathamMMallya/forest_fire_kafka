@@ -59,7 +59,8 @@ Single-node Apache Kafka in KRaft mode (no Zookeeper, Docker container `wildfire
 | **Join & Windowing** | `streaming/streams_app.py` | `WeatherTableStore` Stream-Table Left Join, validation → DLQ, $O(1)$ `OrderedDict` LRU dedup, median imputation, 10-min sliding windows (`delta_t_surge`), 60s regional tumbling windows (`fire_count` + periodic flush) |
 | **ML Fire Detection** | `streaming/detector.py` | Scikit-learn RandomForest (spatial `GroupShuffleSplit`) + sun-glint-aware contextual rules (`WATCH`, `WARNING`, `EMERGENCY`) |
 | **Elasticsearch** | `streaming/indexer.py` | Bulk indexing to `wildfire-alerts` with `geo_point` mapping |
-| **3D India Dashboard** | `streaming/api.py` on **:9991** | MapLibre GL 3D satellite globe centered on India ($[79.5^\circ\text{E}, 22.0^\circ\text{N}]$), SSE stream, Prometheus `/metrics` |
+| **Monitoring API** | `streaming/api.py` on **:9992** | JSON stats/alerts/predictions (`/api/*`), SSE stream (`/api/events`), Elasticsearch proxy (`/api/search`), Prometheus `/metrics` |
+| **React Dashboard** | `frontend/react-app` on **:9991** | Restored **3D India MapLibre fire map as the main UI** (data via `/stream` → :9992, SSE live alerts), side chat button → agents :6942, plus inference monitoring pages (`/api` → :8000) |
 | **Emergency Dispatch** | `streaming/notifier.py` | Console alerts & webhook dispatcher for WARNING / EMERGENCY tiers |
 | **Performance Eval** | `streaming/evaluate.py` | End-to-end latency percentiles (p50/p95/p99) and classification metrics |
 
@@ -79,7 +80,10 @@ python train_stream_model.py         # Trains RandomForest on MOSDAC features ->
 # Starts Kafka KRaft, Elasticsearch, and all streaming services
 docker compose -f deploy/docker-compose.yml --profile app up -d
 
-# Open the 3D Satellite Dashboard
+# Open the monitoring API
+http://localhost:9992/api/stats
+
+# Open the React dashboard (run separately: cd frontend/react-app && npm install && npm run dev)
 http://localhost:9991
 ```
 
@@ -145,7 +149,7 @@ python -m eda.eda
 │   ├── detector.py                      # Hybrid Contextual Thermal (dT > 10K) + ML scoring
 │   ├── indexer.py                       # Bulk indexer to Elasticsearch
 │   ├── notifier.py                      # Emergency console & webhook dispatcher
-│   ├── api.py                           # 3D India satellite dashboard (:9991), SSE, /metrics
+│   ├── api.py                           # JSON monitoring API (:9992), SSE, /metrics
 │   └── evaluate.py                      # End-to-end latency & quality performance report
 ├── train_stream_model.py                # Trains RandomForest on MOSDAC + Open-Meteo features
 ├── eda/
@@ -153,6 +157,8 @@ python -m eda.eda
 │   ├── eda.py                           # Generates 13 EDA diagnostic charts
 │   └── charts/                          # Diagnostic visualization figures
 ├── tests/test_streams.py                # Unit tests for validation, H3 indexing, and window logic
+├── frontend/react-app/                  # React dashboard on :9991 (Vite + chat → agents :6942)
+├── agents/                              # Multi-agent query planner/executor/search API on :6942
 ├── deploy/                              # docker-compose.yml + Dockerfile.streaming
 └── config.example.json                  # Sanitized MOSDAC API template
 ```

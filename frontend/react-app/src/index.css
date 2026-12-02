@@ -53,3 +53,40 @@ body{margin:0;font-family:Inter,system-ui,Arial;background:linear-gradient(180de
 
 /* utilities */
 .small-muted{font-size:12px;color:var(--muted)}
+
+/* ---- 3D map as main UI (iframe to /map.html) ---- */
+.container.wide{max-width:none;margin:12px auto;padding:12px}
+.map-card{padding:12px}
+.map-card:hover{transform:none;box-shadow:none}
+
+/* ---- side chat button + floating chat panel ---- */
+.chat-side-button{
+  position:fixed;
+  right:0;
+  top:50%;
+  transform:translateY(-50%);
+  writing-mode:vertical-rl;
+  padding:16px 9px;
+  background:#0d6efd;
+  color:#fff;
+  border:none;
+  border-radius:10px 0 0 10px;
+  font-size:13px;
+  font-weight:600;
+  letter-spacing:1.5px;
+  cursor:pointer;
+  box-shadow:0 4px 18px rgba(0,0,0,0.45);
+  z-index:1100;
+}
+.chat-side-button:hover{background:#0b5ed7}
+.chat-panel{
+  position:fixed;
+  right:16px;
+  bottom:16px;
+  width:min(420px,calc(100vw - 32px));
+  height:min(640px,calc(100vh - 40px));
+  z-index:1200;
+  border-radius:12px;
+  overflow:hidden;
+  box-shadow:0 12px 45px rgba(0,0,0,0.55);
+}

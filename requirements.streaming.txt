@@ -11,3 +11,4 @@ tqdm>=4.66
 h3>=4.0
 h5py>=3.8
 geojson>=3.0
+cohere

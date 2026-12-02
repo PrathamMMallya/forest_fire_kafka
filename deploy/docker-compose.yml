@@ -137,7 +137,30 @@ services:
       ES_URL: http://elasticsearch:9200
     volumes: *appvol
     ports:
-      - "9991:9991"
+      - "9992:9992"
     depends_on:
       kafka: { condition: service_healthy }
     restart: unless-stopped
+
+  # --------------------------------------- multi-agent Flask API ----
+  # (enabled with: docker compose --profile agents up -d)
+  agents:
+    profiles: ["agents"]
+    build: { context: .., dockerfile: deploy/Dockerfile.agents }
+    environment:
+      KAFKA_BOOTSTRAP: kafka:29092
+      ES_URL: http://elasticsearch:9200
+      AGENTS_PORT: "6942"
+      COHERE_API_KEY: ${COHERE_API_KEY:-}
+      COHERE_MODEL: ${COHERE_MODEL:-command-r-plus-08-2024}
+    env_file:
+      - ../agents/.env
+    volumes:
+      - ../logs:/app/logs
+      - ../agents:/app/agents
+    depends_on:
+      kafka: { condition: service_healthy }
+      elasticsearch: { condition: service_healthy }
+    restart: unless-stopped
+    ports:
+      - "6942:6942"

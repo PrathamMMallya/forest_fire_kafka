@@ -16,3 +16,8 @@ if [ "${1:-}" = "--infra" ]; then
   docker compose -f deploy/docker-compose.yml down
   echo "infra stopped (kafka + elasticsearch)"
 fi
+
+if [ "${1:-}" = "--all" ] || [ "${1:-}" = "-a" ]; then
+  docker compose -f deploy/docker-compose.yml down
+  echo "all services stopped (including agents)"
+fi

@@ -68,10 +68,13 @@ class Settings:
     alert_gap_sec: int = env_int("ALERT_GAP_SEC", 60)  # per cell+tier dedup gap
 
     # api
-    api_port: int = env_int("API_PORT", 9991)
+    api_port: int = env_int("API_PORT", 9992)
 
     # elasticsearch
     es_url: str = env("ES_URL", "http://localhost:9200")
+
+    # multi-agent chat (Flask agents API; default port 6942)
+    agents_url: str = env("AGENTS_URL", "http://localhost:6942")
 
 
 # 15 features: 7 ISRO MOSDAC Satellite Radiometric features + 8 Open-Meteo Weather features
