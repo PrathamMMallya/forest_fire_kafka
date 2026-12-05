@@ -1,0 +1,52 @@
+[
+  {
+    "query": "What were the fire incidents in Delhi last week?",
+    "category": "temporal",
+    "description": "Temporal analysis for Delhi region"
+  },
+  {
+    "query": "Find all active fires within 50km of Mumbai",
+    "category": "spatial",
+    "description": "Geospatial search around Mumbai"
+  },
+  {
+    "query": "List all EMERGENCY tier alerts from the past 24 hours",
+    "category": "severity",
+    "description": "Severity-based filtering for EMERGENCY alerts"
+  },
+  {
+    "query": "Correlate satellite thermal readings with weather patterns for fire prediction",
+    "category": "multi_source",
+    "description": "Multi-source analysis combining satellite and weather data"
+  },
+  {
+    "query": "Trend analysis of fire frequency in June 2024",
+    "category": "temporal",
+    "description": "Monthly trend analysis"
+  },
+  {
+    "query": "Heat map of fire alerts in forested areas",
+    "category": "spatial",
+    "description": "Density-based heat map generation"
+  },
+  {
+    "query": "Analysis of factors contributing to WARNING level events",
+    "category": "analysis",
+    "description": "Root cause analysis for WARNING tier alerts"
+  },
+  {
+    "query": "Predictive analysis based on current weather conditions",
+    "category": "prediction",
+    "description": "Weather-based predictive modeling"
+  },
+  {
+    "query": "Compare fire activity between this year and last year",
+    "category": "comparison",
+    "description": "Year-over-year comparison"
+  },
+  {
+    "query": "Analyze the relationship between wind speed and fire spread rate",
+    "category": "correlation",
+    "description": "Correlation analysis between weather and fire behavior"
+  }
+]

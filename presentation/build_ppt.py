@@ -201,20 +201,26 @@ s = slide()
 header(s, "01 Introduction", "The Problem: Wildfires Are Faster Than Our Response")
 bullets(s, Inches(0.55), Inches(1.7), Inches(7.2), Inches(4.9), [
     ("Escalating fire regime", "Climate change extends fire seasons and raises fuel dryness; recent western-US fire years burned record areas."),
-    ("Detection latency is the bottleneck", "Satellite passes and manual reports lag ignition by tens of minutes to hours; every minute of delay multiplies containment cost and risk."),
-    ("Fire danger is predictable from weather", "Temperature, humidity, wind, fuel moisture and energy-release indices co-move hours ahead of ignition - a strong, continuously available signal."),
-    ("Data exists, but is batch-bound", "Fire-weather grids and sensor feeds arrive continuously, yet most prediction systems still train and serve in batch, far from real time."),
+    ("Detection latency is the bottleneck",
+     "Satellite passes and manual reports lag ignition by tens of minutes to hours; every minute of delay multiplies containment cost and risk."),
+    ("Fire danger is predictable from weather",
+     "Temperature, humidity, wind, fuel moisture and energy-release indices co-move hours ahead of ignition - a strong, continuously available signal."),
+    ("Data exists, but is batch-bound",
+     "Fire-weather grids and sensor feeds arrive continuously, yet most prediction systems still train and serve in batch, far from real time."),
 ], size=14.5)
 panel = box(s, Inches(8.15), Inches(1.75), Inches(4.6), Inches(4.85), fill=PANEL)
 text(s, Inches(8.45), Inches(1.95), Inches(4.0), Inches(0.4),
      "WHY THIS PROJECT", size=12, bold=True, color=ORANGE)
 text(s, Inches(8.45), Inches(2.4), Inches(4.0), Inches(4.0), [
     ("Goal", {"bold": True, "size": 13.5, "space_after": 2}),
-    ("Detect fire-favourable conditions and raise alerts within seconds of data arrival, using a Kafka-native streaming pipeline.", {"size": 12.5, "color": INK2, "space_after": 12}),
+    ("Detect fire-favourable conditions and raise alerts within seconds of data arrival, using a Kafka-native streaming pipeline.",
+     {"size": 12.5, "color": INK2, "space_after": 12}),
     ("Approach", {"bold": True, "size": 13.5, "space_after": 2}),
-    ("Kafka ingestion → Kafka Streams filtering & windowing → in-flight feature engineering → ML/DL detection → alert topic → Elasticsearch → dashboard & emergency channels.", {"size": 12.5, "color": INK2, "space_after": 12}),
+    ("Kafka ingestion → Kafka Streams filtering & windowing → in-flight feature engineering → ML/DL detection → alert topic → Elasticsearch → dashboard & emergency channels.",
+     {"size": 12.5, "color": INK2, "space_after": 12}),
     ("Deliverable", {"bold": True, "size": 13.5, "space_after": 2}),
-    ("An evaluated, end-to-end real-time system with measured latency, throughput and detection quality.", {"size": 12.5, "color": INK2}),
+    ("An evaluated, end-to-end real-time system with measured latency, throughput and detection quality.",
+     {"size": 12.5, "color": INK2}),
 ])
 
 # ============================================================ 04 INTRO 2
@@ -229,7 +235,8 @@ table(s, Inches(0.55), Inches(1.8), Inches(12.2), Inches(3.1), [
     ["Retraining trigger", "Manual schedules", "Live drift detection on the stream"],
 ], col_w=[2.6, 4.6, 5.0], fs=12.5)
 text(s, Inches(0.55), Inches(5.25), Inches(12.2), Inches(1.5), [
-    ("Streaming is not just faster batch - it changes the architecture:", {"bold": True, "size": 14.5, "space_after": 4}),
+    ("Streaming is not just faster batch - it changes the architecture:",
+     {"bold": True, "size": 14.5, "space_after": 4}),
     ("Topics decouple producers from consumers; windows formalize time; the model becomes a stateful stream operator; alerts become first-class stream data. Kafka provides all four primitives natively.",
      {"size": 13.5, "color": INK2}),
 ])
@@ -269,6 +276,8 @@ text(s, Inches(0.55), Inches(5.6), Inches(12.2), Inches(1.2), [
 ])
 
 # ============================================================ 06-11 EDA
+
+
 def eda_slide(kicker, title, charts, findings, accent=AQUA):
     s = slide()
     header(s, kicker, title, accent=accent)
@@ -284,6 +293,7 @@ def eda_slide(kicker, title, charts, findings, accent=AQUA):
     text(s, Inches(0.8), fy + Inches(0.45), Inches(11.7), Inches(1.0),
          findings, size=13, color=INK)
     return s
+
 
 eda_slide("02 Dataset & EDA", "EDA 1/6 - Target Imbalance & Data Quality",
           ["01_class_balance.png", "02_missing_values.png"],
@@ -314,9 +324,11 @@ s = slide()
 header(s, "02 Dataset & EDA", "EDA Conclusions That Shape the Design")
 concl = [
     ("Imbalance is structural", "5.6% positive rate → SMOTEN on train split only; recall-first metrics; precision-recall curves over ROC."),
-    ("Fire-weather indices dominate", "VPD, ERC, BI and fuel moisture carry most of the signal → they become the engineered streaming features."),
+    ("Fire-weather indices dominate",
+     "VPD, ERC, BI and fuel moisture carry most of the signal → they become the engineered streaming features."),
     ("Near-redundant features exist", "pet↔etr r=+0.99 → drop or combine in-flight to keep stream payloads lean."),
-    ("Strong seasonality & geography", "July peak ~21.6%; western-US clustering → calendar and spatial features, grouped keys for Kafka partitioning."),
+    ("Strong seasonality & geography",
+     "July peak ~21.6%; western-US clustering → calendar and spatial features, grouped keys for Kafka partitioning."),
     ("Bursty arrivals", "Multi-day fire bursts → windowed aggregation and alert deduplication are required, not optional."),
     ("Data quality is manageable", "32767 sentinels + <1.2% missing → validation + median imputation as the first Kafka Streams operator."),
 ]
@@ -333,13 +345,17 @@ for t, d in concl:
 s = slide()
 header(s, "03 Literature Review", "Review Map: 34 Papers, 7 Themes")
 themes = [
-    ("A", "ML for fire occurrence & susceptibility", "5 papers", "Cortez'07 · Jain'20 · Sayad'19 · Shmuel'22 · Bot'22", BLUE),
+    ("A", "ML for fire occurrence & susceptibility", "5 papers",
+     "Cortez'07 · Jain'20 · Sayad'19 · Shmuel'22 · Bot'22", BLUE),
     ("B", "Deep learning & spatiotemporal spread", "9 papers", "Shi'15 · Radke'19 · Huot'22 · Marjani'24 · +5", AQUA),
-    ("C", "Real-time vision & edge detection", "5 papers", "Alkhatib'14 · Barmpoutis'20 · YOLOv11'25 · DPMNet'25 · EdgeUAV'25", ORANGE),
+    ("C", "Real-time vision & edge detection", "5 papers",
+     "Alkhatib'14 · Barmpoutis'20 · YOLOv11'25 · DPMNet'25 · EdgeUAV'25", ORANGE),
     ("D", "IoT & wireless sensor networks", "3 papers", "Chauhan'13 · Mohapatra'16 · Davis'23", ORANGE),
-    ("E", "Kafka & stream processing frameworks", "5 papers", "Kreps'11 · Zaharia'12 · Isah'19 · Nasiri'19 · vanDongen'21", RED),
+    ("E", "Kafka & stream processing frameworks", "5 papers",
+     "Kreps'11 · Zaharia'12 · Isah'19 · Nasiri'19 · vanDongen'21", RED),
     ("F", "Concept drift in data streams", "3 papers", "Wares'19 · Krawczyk'18 · Korycki'22", VIOLET),
-    ("G", "Fire weather & data foundations", "4 papers", "Abatzoglou'13 · Sakr'10 · Martin-Gomez'26 · Akdagli'26", RGBColor(0x6B, 0x6B, 0x6B)),
+    ("G", "Fire weather & data foundations", "4 papers",
+     "Abatzoglou'13 · Sakr'10 · Martin-Gomez'26 · Akdagli'26", RGBColor(0x6B, 0x6B, 0x6B)),
 ]
 y = Inches(1.72)
 for tag, name, count, who, c in themes:
@@ -355,6 +371,8 @@ for tag, name, count, who, c in themes:
     y += Inches(0.72)
 
 # ============================================================ 14-20 LIT DETAIL
+
+
 def lit_slide(kicker, title, theme_color, papers):
     s = slide()
     header(s, kicker, title, accent=theme_color)
@@ -374,6 +392,7 @@ def lit_slide(kicker, title, theme_color, papers):
             (f"Relevance:  {rel}", {"size": sz_b, "color": INK2, "space_after": 0}),
         ])
     return s
+
 
 lit_slide("03 Literature Review", "Theme A - Machine Learning for Fire Occurrence & Susceptibility", BLUE, [
     ("Cortez & Morais (2007). A Data Mining Approach to Predict Forest Fires using Meteorological Data. New Trends in Artificial Intelligence (EPIA).",
@@ -554,12 +573,21 @@ for t, d, c in gaps:
 s = slide()
 header(s, "05 Objectives", "Six System Objectives", accent=VIOLET)
 objs = [
-    ("O1 - Continuous ingestion", "Stream gridMET fire-weather events via Kafka producers into partitioned, keyed topics with schema validation.", BLUE),
+    ("O1 - Continuous ingestion",
+     "Stream gridMET fire-weather events via Kafka producers into partitioned, keyed topics with schema validation.",
+     BLUE),
     ("O2 - Filtering & windowing", "Implement Kafka Streams operators: schema check, dedup, tumbling 1-min and sliding 24-h windows.", AQUA),
-    ("O3 - In-flight feature engineering", "Derive rolling aggregates and fire-weather indices on the stream; keep payloads lean by dropping redundant features.", AQUA),
-    ("O4 - Real-time ML/DL detection", "Serve RF/XGBoost and LSTM/ConvLSTM models with <2 s end-to-end latency and recall-first thresholds.", ORANGE),
-    ("O5 - Tiered alerting & delivery", "Publish probability-tiered alerts (WATCH/WARNING/EMERGENCY) to the alert topic, index in Elasticsearch, surface on dashboard + emergency channels.", RED),
-    ("O6 - Evaluation & adaptation", "Measure latency/throughput/detection quality continuously; retrain on drift via Evidently + Prefect + MLflow.", VIOLET),
+    ("O3 - In-flight feature engineering",
+     "Derive rolling aggregates and fire-weather indices on the stream; keep payloads lean by dropping redundant features.",
+     AQUA),
+    ("O4 - Real-time ML/DL detection",
+     "Serve RF/XGBoost and LSTM/ConvLSTM models with <2 s end-to-end latency and recall-first thresholds.", ORANGE),
+    ("O5 - Tiered alerting & delivery",
+     "Publish probability-tiered alerts (WATCH/WARNING/EMERGENCY) to the alert topic, index in Elasticsearch, surface on dashboard + emergency channels.",
+     RED),
+    ("O6 - Evaluation & adaptation",
+     "Measure latency/throughput/detection quality continuously; retrain on drift via Evidently + Prefect + MLflow.",
+     VIOLET),
 ]
 y = Inches(1.75)
 for i, (t, d, c) in enumerate(objs, 1):
@@ -585,10 +613,13 @@ table(s, Inches(0.55), Inches(1.7), Inches(12.2), Inches(4.4), [
     ["Element", "Design", "Rationale"],
     ["wildfire.raw topic", "6 partitions, replication 3, key = grid-cell id", "Per-cell ordering; parallelism across brokers"],
     ["wildfire.features topic", "3 partitions, compacted", "Latest window state per cell recoverable on restart"],
-    ["wildfire.alerts topic", "3 partitions, key = region, retention 90 d", "Fan-out to ES, dashboard, SMS consumers independently"],
-    ["Windowing", "Tumbling 1-min (aggregates); sliding 24-h (indices); session 30-min per cell", "Matches bursty fire arrivals found in EDA 6/6"],
+    ["wildfire.alerts topic", "3 partitions, key = region, retention 90 d",
+        "Fan-out to ES, dashboard, SMS consumers independently"],
+    ["Windowing", "Tumbling 1-min (aggregates); sliding 24-h (indices); session 30-min per cell",
+     "Matches bursty fire arrivals found in EDA 6/6"],
     ["Delivery semantics", "Idempotent producer + transactions → exactly-once", "No duplicate emergency alerts, no lost events"],
-    ["Failure handling", "DLQ topic for schema failures; watermark 2-min for late data", "Fault-tolerant like Mohapatra'16; replayable like Zaharia'12"],
+    ["Failure handling", "DLQ topic for schema failures; watermark 2-min for late data",
+        "Fault-tolerant like Mohapatra'16; replayable like Zaharia'12"],
     ["Consumer group", "stream-processors (Kafka Streams app)", "Horizontal scale; state stores for windowed features"],
 ], col_w=[2.5, 5.1, 4.6], fs=11, header_fs=12, row_h=Inches(0.5))
 
@@ -657,10 +688,16 @@ text(s, Inches(0.8), Inches(6.72), Inches(11.7), Inches(0.35),
 s = slide()
 header(s, "07 Work Completed", "Remaining Plan - Four Phases to Completion")
 phases = [
-    ("Phase 1 (2 wks)", "Kafka foundation", "KRaft cluster (3 brokers) in Docker; wildfire.raw producer from gridMET feed; schema registry; DLQ.", RED),
-    ("Phase 2 (3 wks)", "Stream processing", "Kafka Streams app: validation, dedup, 1-min tumbling + 24-h sliding windows, rolling feature aggregates.", ORANGE),
-    ("Phase 3 (2 wks)", "Alerting & search", "Fire Prediction → wildfire.alerts; Elasticsearch indexing; Kibana board; dashboard + SMS/e-mail dispatch.", BLUE),
-    ("Phase 4 (2 wks)", "Evaluation", "Latency p50/p95, throughput at 1k/10k events/s, detection quality on replayed data, drift-triggered retrain E2E.", VIOLET),
+    ("Phase 1 (2 wks)", "Kafka foundation",
+     "KRaft cluster (3 brokers) in Docker; wildfire.raw producer from gridMET feed; schema registry; DLQ.", RED),
+    ("Phase 2 (3 wks)", "Stream processing",
+     "Kafka Streams app: validation, dedup, 1-min tumbling + 24-h sliding windows, rolling feature aggregates.", ORANGE),
+    ("Phase 3 (2 wks)", "Alerting & search",
+     "Fire Prediction → wildfire.alerts; Elasticsearch indexing; Kibana board; dashboard + SMS/e-mail dispatch.", BLUE),
+    ("Phase 4 (2 wks)",
+     "Evaluation",
+     "Latency p50/p95, throughput at 1k/10k events/s, detection quality on replayed data, drift-triggered retrain E2E.",
+     VIOLET),
 ]
 y = Inches(1.8)
 for t, name, d, c in phases:
@@ -717,6 +754,7 @@ REFS_B = [
     "Akdagli, A., et al. (2026). Machine learning for one day ahead prediction of high fire weather index conditions. Scientific Reports.",
 ]
 
+
 def ref_slide(refs, part, start_idx, end_idx):
     s = slide()
     header(s, "References", f"References ({part}) - Papers {start_idx}-{end_idx}", accent=MUTED)
@@ -724,6 +762,7 @@ def ref_slide(refs, part, start_idx, end_idx):
     for i, r in enumerate(refs, start_idx):
         runs.append((f"[{i}]  {r}", {"size": 10.5, "color": INK2, "space_after": 7, "spacing": 1.05}))
     text(s, Inches(0.6), Inches(1.7), Inches(12.2), Inches(5.2), runs)
+
 
 ref_slide(REFS_A, "1/2", 1, len(REFS_A))
 ref_slide(REFS_B, "2/2", len(REFS_A) + 1, len(REFS_A) + len(REFS_B))
@@ -736,8 +775,9 @@ text(s, Inches(0.9), Inches(3.0), Inches(11.5), Inches(1.0),
      "Thank You", size=48, bold=True, color=WHITE)
 text(s, Inches(0.9), Inches(4.6), Inches(11.5), Inches(1.5), [
     ("Questions & discussion", {"size": 16, "color": RGBColor(0xC3, 0xC2, 0xB7), "space_after": 8}),
-    ("Real-Time Forest Fire Detection System  |  Kafka · Kafka Streams · ML/DL · Elasticsearch", {"size": 13, "color": RGBColor(0x8B, 0x93, 0xA6)}),
+    ("Real-Time Forest Fire Detection System  |  Kafka · Kafka Streams · ML/DL · Elasticsearch",
+     {"size": 13, "color": RGBColor(0x8B, 0x93, 0xA6)}),
 ])
 
 prs.save(OUT)
-print(f"saved {OUT} with {len(prs.slides.slides if hasattr(prs.slides,'slides') else prs.slides._sldIdLst)} slides")
+print(f"saved {OUT} with {len(prs.slides.slides if hasattr(prs.slides, 'slides') else prs.slides._sldIdLst)} slides")

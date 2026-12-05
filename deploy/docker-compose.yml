@@ -89,12 +89,15 @@ services:
   producer:
     profiles: ["app"]
     build: { context: .., dockerfile: deploy/Dockerfile.streaming }
-    command: python -m streaming.producer --mode replay --eps 50 --speed 60 --loop
+    command: python -m streaming.producer --mode mosdac --eps 5 --speed 6 --loop
     environment: &appenv
       KAFKA_BOOTSTRAP: kafka:29092
     volumes: &appvol
       - ../artifacts:/app/artifacts:ro
       - ../eda/data:/app/eda/data:ro
+      - ../Data:/app/Data:ro
+      - "../MOSDAC Data:/app/MOSDAC Data:ro"
+      - ../logs:/app/logs
     depends_on:
       kafka: { condition: service_healthy }
     restart: unless-stopped
@@ -104,6 +107,7 @@ services:
     build: { context: .., dockerfile: deploy/Dockerfile.streaming }
     command: python -m streaming.streams_app
     environment: *appenv
+    volumes: *appvol
     depends_on:
       kafka: { condition: service_healthy }
     restart: unless-stopped
@@ -146,13 +150,41 @@ services:
     environment:
       KAFKA_BOOTSTRAP: kafka:29092
       ES_URL: http://elasticsearch:9200
+      API_PORT: "9992"
+    volumes: *appvol
     ports:
-      - "9991:9991"
+      - "9992:9992"
     depends_on:
       kafka: { condition: service_healthy }
     restart: unless-stopped
 
-# Kafka/ES data survives container recreation (topics, consumer offsets, alerts index).
-volumes:
-  kafka-data:
-  es-data:
+  agents:
+    profiles: ["app"]
+    build: { context: .., dockerfile: deploy/Dockerfile.agents }
+    environment:
+      KAFKA_BOOTSTRAP: kafka:29092
+      ES_URL: http://elasticsearch:9200
+      AGENTS_PORT: "6942"
+    env_file:
+      - ../agents/.env
+    volumes:
+      - ../logs:/app/logs
+    depends_on:
+      kafka: { condition: service_healthy }
+      elasticsearch: { condition: service_healthy }
+    restart: unless-stopped
+
+  react-dashboard:
+    profiles: ["app"]
+    build:
+      context: ../frontend/react-app
+      dockerfile: Dockerfile
+    environment:
+      STREAMING_API_URL: http://dashboard:9992
+      AGENTS_API_URL: http://agents:6942
+    ports:
+      - "9991:9991"
+    depends_on:
+      - dashboard
+      - agents
+    restart: unless-stopped

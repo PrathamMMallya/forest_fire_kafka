@@ -68,11 +68,14 @@ def retrain_model(models: List[str]) -> list:
 
     # Quick preflight import test for heavy deps — capture MemoryError early
     try:
-        import numpy as _np  # type: ignore
-        import scipy as _scipy  # type: ignore
-        import sklearn as _skl  # type: ignore
+        import numpy  # type: ignore  # noqa: F401
+        import scipy  # type: ignore  # noqa: F401
+        import sklearn  # type: ignore  # noqa: F401
     except MemoryError:
-        logger.exception("MemoryError importing core scientific packages — aborting retrain to avoid child process crashes")
+        logger.exception(
+            "MemoryError importing core scientific packages — "
+            "aborting retrain to avoid child process crashes"
+        )
         # Re-raise so Prefect marks the task as failed with a clear error
         raise
     except Exception as e:
@@ -253,8 +256,6 @@ def retrain_pipeline(
 # Manual execution
 # -------------------------------------------------------------------
 if __name__ == "__main__":
-    import sys
-
     force = "--force" in sys.argv
 
     retrain_pipeline(

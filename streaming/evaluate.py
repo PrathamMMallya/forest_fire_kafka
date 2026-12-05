@@ -157,7 +157,7 @@ def main():
           f"  WARNING={tc.get('WARNING', 0)}"
           f"  EMERGENCY={tc.get('EMERGENCY', 0)}")
     print(f" Data quality         late={report['data_quality']['late_events']}")
-    print(f" Report saved -> evaluation/report.json")
+    print(" Report saved -> evaluation/report.json")
     print("=" * 62)
 
 

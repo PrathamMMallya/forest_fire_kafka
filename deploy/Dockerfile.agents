@@ -1,0 +1,26 @@
+FROM python:3.12-slim
+
+WORKDIR /app
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    gcc g++ curl \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY agents/requirements.txt /tmp/agents-requirements.txt
+RUN pip install --no-cache-dir -r /tmp/agents-requirements.txt
+
+COPY agents/ ./agents/
+
+RUN mkdir -p logs
+
+ENV KAFKA_BOOTSTRAP=kafka:29092 \
+    ES_URL=http://elasticsearch:9200 \
+    AGENTS_PORT=6942 \
+    PYTHONPATH=/app
+
+EXPOSE 6942
+
+HEALTHCHECK --interval=30s --timeout=10s --start-period=15s --retries=3 \
+    CMD curl -f http://localhost:6942/health || exit 1
+
+CMD ["python", "-m", "agents.agent_loop"]

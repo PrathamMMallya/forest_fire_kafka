@@ -1,13 +1,14 @@
-from pyexpat import features
 import joblib
 import numpy as np
 from pathlib import Path
 
 ARTIFACTS_DIR = Path("artifacts")
 
+
 class WildfireModel:
     def __init__(self):
-        import sys, traceback
+        import sys
+        import traceback
         model_path = ARTIFACTS_DIR / "best_RandomForest.pkl"
         try:
             sys.stderr.write(f"WildfireModel: loading model from {model_path}\n")
@@ -23,20 +24,21 @@ class WildfireModel:
             self.scaler = self.preprocess["scaler"]
             self.feature_names = self.preprocess["feature_names"]
             sys.stderr.write("WildfireModel: model loaded successfully\n")
-        except Exception as e:
+        except Exception:
             sys.stderr.write("WildfireModel: failed to load model or artifacts\n")
             traceback.print_exc(file=sys.stderr)
             raise
-    def predict(self, features: dict):
-        missing = set(self.feature_names) - set(features.keys())
-        extra = set(features.keys()) - set(self.feature_names)
+
+    def predict(self, feature_values: dict):
+        missing = set(self.feature_names) - set(feature_values.keys())
+        extra = set(feature_values.keys()) - set(self.feature_names)
 
         if missing:
             raise ValueError(f"Missing features: {missing}")
         if extra:
             raise ValueError(f"Unexpected features: {extra}")
 
-        X = np.array([features[f] for f in self.feature_names]).reshape(1, -1)
+        X = np.array([feature_values[f] for f in self.feature_names]).reshape(1, -1)
         X_scaled = self.scaler.transform(X)
 
         prob = self.model.predict_proba(X_scaled)[0][1]

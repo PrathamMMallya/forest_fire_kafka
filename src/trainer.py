@@ -1,6 +1,5 @@
 # src/trainer.py
 
-import os
 from pathlib import Path
 import joblib
 import mlflow
@@ -9,7 +8,6 @@ import mlflow.pytorch
 import torch
 import torch.nn as nn
 import torch.optim as optim
-import numpy as np
 import matplotlib.pyplot as plt
 
 from sklearn.ensemble import RandomForestClassifier
@@ -26,7 +24,7 @@ from xgboost import XGBClassifier
 from .config import model_config, data_config
 from .models.dl_models import LSTMModel, ConvLSTM
 from .data_prep_seq import create_spatial_sequences
-from .utils import get_logger, save_artifact
+from .utils import get_logger
 
 logger = get_logger(__name__)
 

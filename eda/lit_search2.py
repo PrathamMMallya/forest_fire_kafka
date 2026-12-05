@@ -46,7 +46,7 @@ for q in QUERIES:
                 "year": pub[0] if pub else None,
                 "venue": (it.get("container-title") or [""])[0],
                 "citations": it.get("is-referenced-by-count"),
-                "authors": [f"{a.get('given','')} {a.get('family','')}".strip()
+                "authors": [f"{a.get('given', '')} {a.get('family', '')}".strip()
                             for a in (it.get("author") or [])][:3],
                 "doi": it.get("DOI"),
             })

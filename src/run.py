@@ -7,6 +7,7 @@ import logging
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("PipelineRunner")
 
+
 def main():
     logger.info("=== Step 1: Tabular Data Preprocessing ===")
     processor = DataProcessor()
@@ -21,6 +22,7 @@ def main():
     for X, y in dataloader:
         logger.info(f"Batch X shape: {X.shape}, Batch y shape: {y.shape}")
         break
+
 
 if __name__ == "__main__":
     main()

@@ -53,3 +53,22 @@ body{margin:0;font-family:Inter,system-ui,Arial;background:linear-gradient(180de
 
 /* utilities */
 .small-muted{font-size:12px;color:var(--muted)}
+
+html,body,#root{width:100%;height:100%;min-height:0}
+body{overflow:hidden;background:#0b111e}
+.dashboard-shell{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 360px;
+  width:100%;
+  height:100dvh;
+  min-height:0;
+  background:#0b111e;
+}
+.dashboard-view{min-width:0;min-height:0;overflow:hidden}
+.chat-view{min-width:0;min-height:0;padding:12px 12px 12px 0}
+@media(max-width:760px){
+  body{overflow:auto}
+  .dashboard-shell{grid-template-columns:1fr;grid-template-rows:minmax(58vh,1fr) minmax(320px,42vh);height:auto;min-height:100dvh}
+  .dashboard-view{height:100%;min-height:58vh}
+  .chat-view{padding:0 10px 10px;min-height:320px}
+}
