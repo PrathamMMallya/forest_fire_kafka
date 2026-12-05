@@ -1,9 +1,9 @@
 """Methodology pipeline diagram: Data -> Kafka -> Streams -> ML/DL -> Alerts."""
+from pathlib import Path
+from matplotlib.patches import FancyBboxPatch, FancyArrowPatch
+import matplotlib.pyplot as plt
 import matplotlib
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt
-from matplotlib.patches import FancyBboxPatch, FancyArrowPatch
-from pathlib import Path
 
 SURFACE = "#ffffff"
 INK = "#0b0b0b"
@@ -13,9 +13,9 @@ MUTED = "#898781"
 GROUPS = {
     "ingest": "#2a78d6",    # blue
     "stream": "#1baf7a",    # aqua
-    "ml":     "#eb6834",    # orange
-    "alert":  "#e34948",    # red
-    "eval":   "#4a3aa7",    # violet
+    "ml": "#eb6834",    # orange
+    "alert": "#e34948",    # red
+    "eval": "#4a3aa7",    # violet
 }
 
 STAGES = [
@@ -62,11 +62,13 @@ for row, col, title, note, grp in STAGES:
     ax.text(x + W / 2, y + H / 2 - 0.14, note, ha="center", va="center",
             fontsize=8.6, color=INK2, zorder=5, linespacing=1.45)
 
+
 def arrow(p1, p2, color=MUTED, style="-", lw=1.8, rad=0.0, ms=16):
     a = FancyArrowPatch(p1, p2, arrowstyle="-|>", mutation_scale=ms,
                         color=color, linewidth=lw, linestyle=style,
                         connectionstyle=f"arc3,rad={rad}", zorder=2)
     ax.add_patch(a)
+
 
 # horizontal arrows within rows
 for row in range(3):

@@ -25,7 +25,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from streaming.common import FEATURES, cell_id, region_id
+from streaming.common import cell_id, region_id
 from streaming.mosdac_parser import (
     INDIA_LAND_BOXES,
     OpenMeteoWeatherClient,
@@ -69,7 +69,10 @@ def _sample_indian_coord(fire_events: list[dict]) -> tuple[float, float]:
 def build_mosdac_dataset(n_background: int = 8_000) -> pd.DataFrame:
     print("[1/4] Loading verified ISRO MOSDAC fire detections from MOSDAC Data/Fire/*.kml...")
     fire_events = load_all_mosdac_kmls("MOSDAC Data/Fire", india_only=True)
-    print(f"      Loaded {len(fire_events)} verified Indian land fire detections across {len({e['h3_region'] for e in fire_events})} H3 regions.")
+    print(
+        f"      Loaded {len(fire_events)} verified Indian land fire detections "
+        f"across {len({e['h3_region'] for e in fire_events})} H3 regions."
+    )
 
     print("[2/4] Loading co-temporal Open-Meteo weather cache (wind_speed in m/s)...")
     wx_client = OpenMeteoWeatherClient()
@@ -164,7 +167,10 @@ def build_mosdac_dataset(n_background: int = 8_000) -> pd.DataFrame:
                 "Wildfire": "Yes",
             })
 
-    print(f"[3/4] Generating {n_background:,} terrestrial non-fire observations (including daytime thermal false-alarm lookalikes)...")
+    print(
+        f"[3/4] Generating {n_background:,} terrestrial non-fire observations "
+        "(including daytime thermal false-alarm lookalikes)..."
+    )
     bg_rows: list[dict] = []
     base_dt = datetime(2026, 10, 24, 0, 0, 0, tzinfo=timezone.utc)
 

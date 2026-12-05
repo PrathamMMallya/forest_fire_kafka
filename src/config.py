@@ -4,6 +4,7 @@ from typing import List
 
 from streaming.common import FEATURES
 
+
 @dataclass
 class DataConfig:
     raw_path: str = "Data/MOSDAC_Wildfire_Dataset.csv"
@@ -19,7 +20,9 @@ class DataConfig:
     def __post_init__(self):
         self.features = list(FEATURES)
 
+
 data_config = DataConfig()
+
 
 @dataclass
 class ModelConfig:
@@ -36,5 +39,6 @@ class ModelConfig:
     learning_rate_xgb: float = 0.08
     epochs_dl: int = 20
     patience: int = 5
+
 
 model_config = ModelConfig()

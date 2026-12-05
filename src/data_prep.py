@@ -12,6 +12,7 @@ logger = get_logger(__name__)
 
 NEEDED_COLS = data_config.features + ['Wildfire', 'datetime']
 
+
 class DataProcessor:
     def __init__(self):
         self.medians = None
@@ -41,7 +42,7 @@ class DataProcessor:
             chunk["datetime"] = pd.to_datetime(chunk["datetime"], errors='coerce')
             chunk["Wildfire"] = (chunk["Wildfire"] == "Yes").astype('bool')
             chunk = chunk.dropna(subset=["datetime"])
-            
+
             # === SAVE FULL CHUNK WITH datetime ===
             chunk.to_parquet(chunk_dir / f"chunk_{i:04d}.parquet", index=False)
 
@@ -154,6 +155,8 @@ class DataProcessor:
         }, "preprocessing_artifacts.pkl")
 
         logger.info("SUCCESS: Tabular pipeline complete! (with datetime)")
+
+
 if __name__ == "__main__":
     processor = DataProcessor()
     processor.prepare_tabular()

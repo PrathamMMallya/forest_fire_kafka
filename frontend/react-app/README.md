@@ -1,19 +1,19 @@
-Quick start:
+# Wildfire dashboard
 
-1. Install dependencies: `npm install`
-2. Dev server: `npm run dev` (open http://localhost:9991)
-3. Build: `npm run build` and then `docker build -t wildfire-frontend:latest .` to build container
+The React app serves the streaming dashboard HTML from `streaming/api.py` and
+keeps the Fire Intelligence chat beside it. Run the streaming API on port 9992,
+the agents service on port 6942, then start the UI:
 
-The main UI is the restored **3D India fire map** (`public/map.html`, rendered in an iframe on the default page). A **💬 Chat** button on the right edge opens the Fire Intelligence chat panel.
+```bash
+cd frontend/react-app
+npm install
+npm run dev
+```
 
-Services used by the app:
+Open [http://localhost:9991](http://localhost:9991). Vite proxies dashboard
+data requests to the streaming API and chat requests to the agents API, so the
+browser uses the React app's origin for both.
 
-- **Dashboard (this app)**: http://localhost:9991
-- **3D map data**: proxied via `/stream` → `http://localhost:9992` (dev) / `dashboard:9992` (nginx) — JSON (`/stream/api/stats`, `/stream/api/alerts`) + SSE (`/stream/api/events`)
-- **Inference API**: proxied via `/api` → `http://localhost:8000` (dev) / `inference:8000` (nginx)
-- **Agents chat API**: proxied via `/agent` → `http://localhost:6942` (dev) / `agents:6942` (nginx)
-  - Chat uses `POST /agent/query` with `{query, conversation_id}`; override the target with `VITE_AGENT_URL`
-
-Notes:
-- If you run the frontend inside Docker, you don't need to set the API to a host name — the nginx config proxies `/api/*` to the inference service and `/agent/*` to the agent loop. Use the frontend API URL `/api` or set `VITE_API_URL` if you need a different path.
-- The inference API exposes monitoring endpoints at `/monitoring/*` and a drift report at `/monitoring/drift/report` (accessible via `/api/monitoring/drift/report` when using the built frontend/nginx proxy).
+The Docker Compose frontend runs Vite directly on port 9991. It proxies
+`/dashboard` and `/api/*` to the streaming service and `/agent/*` to the agents
+service using the same routes as local development.

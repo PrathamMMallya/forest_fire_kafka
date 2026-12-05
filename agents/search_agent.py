@@ -12,17 +12,20 @@ import math
 import time
 import uuid
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional
 
 import requests
 from cohere import ClientV2
 from confluent_kafka import Consumer, KafkaError, KafkaException
 
 from .cohere_utils import extract_json
+from .interaction_log import log_interaction
 from .config import (
     CITY_COORDS,
+    CURRENT_DATE,
     ES_INDEX,
     KAFKA_TOPICS,
+    REFERENCE_NOW,
     get_es_url,
     get_kafka_bootstrap,
     get_model,
@@ -52,19 +55,47 @@ class SearchAgent:
         """Unified entry point used by both planning and coordinator agents."""
         action = (request.get("action") or "search").lower()
         params = request.get("parameters") or {}
-
-        if action in ("es_search", "search_elasticsearch", "search"):
-            return self.search_elasticsearch(params)
-        if action in ("kafka_fetch", "fetch_kafka", "kafka"):
-            return self.fetch_kafka(params)
-        if action in ("health", "status"):
-            return self.health()
-        if action in ("nl_search", "natural_language_search"):
-            return self.natural_language_search(
-                request.get("query") or params.get("query") or "",
-                params,
+        call_id = uuid.uuid4().hex
+        log_interaction(
+            "tool_call",
+            tool_call_id=call_id,
+            agent="SearchAgent",
+            action=action,
+            request=request,
+        )
+        try:
+            if action in ("es_search", "search_elasticsearch", "search"):
+                result = self.search_elasticsearch(params)
+            elif action in ("kafka_fetch", "fetch_kafka", "kafka"):
+                result = self.fetch_kafka(params)
+            elif action in ("health", "status"):
+                result = self.health()
+            elif action in ("nl_search", "natural_language_search"):
+                result = self.natural_language_search(
+                    request.get("query") or params.get("query") or "",
+                    params,
+                )
+            else:
+                raise ValueError(f"Unknown search action: {action}")
+        except Exception as exc:
+            log_interaction(
+                "tool_result",
+                tool_call_id=call_id,
+                agent="SearchAgent",
+                action=action,
+                status="error",
+                error=str(exc),
             )
-        raise ValueError(f"Unknown search action: {action}")
+            raise
+        log_interaction(
+            "tool_result",
+            tool_call_id=call_id,
+            agent="SearchAgent",
+            action=action,
+            status="ok",
+            result=result,
+        )
+        return result
 
     def health(self) -> Dict[str, Any]:
         return {
@@ -76,6 +107,11 @@ class SearchAgent:
 
     def search_elasticsearch(self, params: Dict[str, Any]) -> Dict[str, Any]:
         """Run an Elasticsearch query against wildfire-alerts (or custom body)."""
+        return self._run_logged_tool(
+            "elasticsearch.search", params, lambda: self._search_elasticsearch(params)
+        )
+
+    def _search_elasticsearch(self, params: Dict[str, Any]) -> Dict[str, Any]:
         index = params.get("index", self.es_index)
         size = min(int(params.get("size", 25)), self.max_size)
         body = params.get("body") or self._build_es_body(params, size)
@@ -83,7 +119,9 @@ class SearchAgent:
         url = f"{self.es_url}/{index}/_search"
         started = time.time()
         try:
-            resp = requests.get(url, json=body, timeout=params.get("timeout", 8))
+            # Use POST for the search body. Some ES-compatible endpoints and
+            # proxies silently discard request bodies on GET.
+            resp = requests.post(url, json=body, timeout=params.get("timeout", 8))
             resp.raise_for_status()
             payload = resp.json()
             hits = payload.get("hits", {})
@@ -113,6 +151,9 @@ class SearchAgent:
 
     def fetch_kafka(self, params: Dict[str, Any]) -> Dict[str, Any]:
         """Poll recent messages from one or more Kafka topics."""
+        return self._run_logged_tool("kafka.fetch", params, lambda: self._fetch_kafka(params))
+
+    def _fetch_kafka(self, params: Dict[str, Any]) -> Dict[str, Any]:
         topics = params.get("topics") or params.get("topic") or ["wildfire.alerts"]
         if isinstance(topics, str):
             topics = [topics]
@@ -215,6 +256,15 @@ class SearchAgent:
     ) -> Dict[str, Any]:
         """Translate a natural-language ask into ES (+ optional Kafka) lookups."""
         params = params or {}
+        call_id = uuid.uuid4().hex
+        log_interaction(
+            "tool_call",
+            tool_call_id=call_id,
+            agent="SearchAgent",
+            action="natural_language_search",
+            query=query,
+            parameters=params,
+        )
         filters = self._extract_filters(query, params)
         es_result = self.search_elasticsearch(filters)
 
@@ -230,7 +280,7 @@ class SearchAgent:
                 }
             )
 
-        return {
+        result = {
             "ok": es_result.get("ok", False),
             "agent": "SearchAgent",
             "query": query,
@@ -238,6 +288,54 @@ class SearchAgent:
             "elasticsearch": es_result,
             "kafka": kafka_result,
         }
+        log_interaction(
+            "tool_result",
+            tool_call_id=call_id,
+            agent="SearchAgent",
+            action="natural_language_search",
+            status="ok",
+            result=result,
+        )
+        return result
+
+    @staticmethod
+    def _run_logged_tool(
+        name: str,
+        params: Dict[str, Any],
+        operation: Callable[[], Dict[str, Any]],
+    ) -> Dict[str, Any]:
+        call_id = uuid.uuid4().hex
+        log_interaction(
+            "tool_call",
+            tool_call_id=call_id,
+            agent="SearchAgent",
+            tool=name,
+            parameters=params,
+        )
+        started = time.time()
+        try:
+            result = operation()
+        except Exception as exc:
+            log_interaction(
+                "tool_result",
+                tool_call_id=call_id,
+                agent="SearchAgent",
+                tool=name,
+                status="error",
+                elapsed_ms=(time.time() - started) * 1000,
+                error=str(exc),
+            )
+            raise
+        log_interaction(
+            "tool_result",
+            tool_call_id=call_id,
+            agent="SearchAgent",
+            tool=name,
+            status="ok" if result.get("ok", True) else "failed",
+            elapsed_ms=(time.time() - started) * 1000,
+            result=result,
+        )
+        return result
 
     # --------------------------------------------------------------- internals
 
@@ -320,7 +418,7 @@ class SearchAgent:
             filters["tiers"] = tiers
 
         # Temporal
-        now_ms = int(time.time() * 1000)
+        now_ms = int(REFERENCE_NOW.timestamp() * 1000)
         if "last week" in q or "past week" in q:
             filters["time_range"] = {"gte": now_ms - 7 * 86400 * 1000, "lte": now_ms}
         elif "last month" in q or "past month" in q:
@@ -340,7 +438,6 @@ class SearchAgent:
                     if m:
                         radius = f"{m.group(1)}km"
                 filters["geo_distance"] = {"lat": lat, "lon": lon, "distance": radius}
-                filters["q"] = filters.get("q") or name.title()
                 break
 
         # Kafka topic hints
@@ -365,27 +462,46 @@ class SearchAgent:
         )
         if needs_llm and query.strip():
             try:
+                llm_messages = [
+                    {
+                        "role": "system",
+                        "content": (
+                            f"Extract Elasticsearch/Kafka filters for a wildfire monitor. "
+                            f"Current date: {CURRENT_DATE}; resolve explicit relative "
+                            "date phrases against this date. Use only details present in "
+                            "the standalone request. Do not guess a location, severity, "
+                            "time range, or topic. Return JSON with optional keys: q, "
+                            "tiers (WATCH/WARNING/EMERGENCY), gte_ms, lte_ms, city, "
+                            "radius_km, kafka_topics (subset of wildfire.*). Include only "
+                            "filters supported by the request; return an empty object when "
+                            "none can be determined."
+                        ),
+                    },
+                    {
+                        "role": "user",
+                        "content": f"Generate a JSON object for query: {query}",
+                    },
+                ]
+                log_interaction(
+                    "llm_request",
+                    agent="SearchAgent",
+                    purpose="search_filter_extraction",
+                    model=self.model,
+                    messages=llm_messages,
+                )
                 response = self.client.chat(
                     model=self.model,
-                    messages=[
-                        {
-                            "role": "system",
-                            "content": (
-                                "Extract Elasticsearch/Kafka search filters for a wildfire "
-                                "monitor. Return JSON with optional keys: q, tiers (list of "
-                                "WATCH/WARNING/EMERGENCY), gte_ms, lte_ms, city, radius_km, "
-                                "kafka_topics (subset of wildfire.*). Only include keys you "
-                                "are confident about."
-                            ),
-                        },
-                        {
-                            "role": "user",
-                            "content": f"Generate a JSON object for query: {query}",
-                        },
-                    ],
+                    messages=llm_messages,
                     response_format={"type": "json_object"},
                 )
                 parsed = extract_json(response)
+                log_interaction(
+                    "llm_response",
+                    agent="SearchAgent",
+                    purpose="search_filter_extraction",
+                    model=self.model,
+                    response=parsed,
+                )
                 if parsed.get("q"):
                     filters["q"] = parsed["q"]
                 if parsed.get("tiers"):
@@ -406,8 +522,15 @@ class SearchAgent:
                         }
                 if parsed.get("kafka_topics"):
                     filters["kafka_topics"] = parsed["kafka_topics"]
-            except Exception:
-                pass
+            except Exception as exc:
+                log_interaction(
+                    "llm_error",
+                    agent="SearchAgent",
+                    purpose="search_filter_extraction",
+                    model=self.model,
+                    query=query,
+                    error=str(exc),
+                )
 
         return filters
 
@@ -416,9 +539,35 @@ class SearchAgent:
             r = requests.get(f"{self.es_url}/_cluster/health", timeout=3)
             r.raise_for_status()
             data = r.json()
-            return {"ok": True, "status": data.get("status"), "url": self.es_url}
+            index = requests.get(
+                f"{self.es_url}/{self.es_index}/_count", timeout=3
+            )
+            if index.status_code == 404:
+                return {
+                    "ok": True,
+                    "status": data.get("status"),
+                    "url": self.es_url,
+                    "index": self.es_index,
+                    "index_exists": False,
+                    "document_count": 0,
+                }
+            index.raise_for_status()
+            count = index.json().get("count", 0)
+            return {
+                "ok": True,
+                "status": data.get("status"),
+                "url": self.es_url,
+                "index": self.es_index,
+                "index_exists": True,
+                "document_count": count,
+            }
         except requests.RequestException as exc:
-            return {"ok": False, "error": str(exc), "url": self.es_url}
+            return {
+                "ok": False,
+                "error": str(exc),
+                "url": self.es_url,
+                "index": self.es_index,
+            }
 
     def _kafka_health(self) -> Dict[str, Any]:
         try:

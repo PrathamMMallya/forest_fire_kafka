@@ -11,6 +11,7 @@ DRIFT_COLUMNS = {
     "fm100", "fm1000", "erc", "bi"
 }
 
+
 def generate_features(drift: bool = True) -> dict:
     """
     Generate one feature dict.

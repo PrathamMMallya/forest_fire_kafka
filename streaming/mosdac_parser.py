@@ -268,7 +268,8 @@ def parse_kml_file(kml_path: Path | str, india_only: bool = True) -> List[Dict[s
             if when_elem is not None and when_elem.text:
                 when_str = when_elem.text.strip()
                 try:
-                    dt = datetime.strptime(when_str.replace(" UTC", ""), "%d-%b-%YT%H:%M:%S").replace(tzinfo=timezone.utc)
+                    dt = datetime.strptime(when_str.replace(" UTC", ""),
+                                           "%d-%b-%YT%H:%M:%S").replace(tzinfo=timezone.utc)
                 except ValueError:
                     dt = default_dt
             else:

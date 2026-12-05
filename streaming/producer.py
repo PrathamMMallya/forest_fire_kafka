@@ -315,7 +315,6 @@ class MosdacReplayProducer:
                 # Fire episode state machine (sustained multi-step fire episodes when FWI is conducive)
                 if st["fire_steps_remaining"] > 0:
                     st["fire_steps_remaining"] -= 1
-                    is_fire = True
                     # Intensity ramps up then decays
                     st["fire_intensity"] = max(7.2, min(16.5, st["fire_intensity"] + self._rng.gauss(0.4, 1.1)))
                     delta_t = round(st["fire_intensity"], 3)
@@ -323,11 +322,9 @@ class MosdacReplayProducer:
                 elif self._rng.random() < (0.06 if fwi > 30.0 else 0.02):
                     st["fire_steps_remaining"] = self._rng.randint(3, 7)
                     st["fire_intensity"] = self._rng.uniform(7.5, 12.5)
-                    is_fire = True
                     delta_t = round(st["fire_intensity"], 3)
                     wildfire_label = "Yes"
                 else:
-                    is_fire = False
                     delta_t = round(max(-1.5, self._rng.gauss(1.8 if is_day else 0.5, 1.1)), 3)
                     wildfire_label = "No"
 

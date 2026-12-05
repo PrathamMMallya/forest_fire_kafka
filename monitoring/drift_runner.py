@@ -5,7 +5,7 @@ from pathlib import Path
 from evidently.legacy.report import Report
 from evidently.legacy.metric_preset import DataDriftPreset
 
-from monitoring.config import *
+from monitoring.config import DRIFT_THRESHOLD, MIN_SAMPLES
 
 # ---------------- Paths ----------------
 
@@ -16,6 +16,7 @@ OUTPUT_DIR = Path("monitoring/drift")
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
 # ---------------- Drift Runner ----------------
+
 
 def _sanitize(df: pd.DataFrame) -> pd.DataFrame:
     """
@@ -33,26 +34,26 @@ def _align_columns(reference: pd.DataFrame, current: pd.DataFrame) -> tuple:
     """
     ref_cols = set(reference.columns)
     cur_cols = set(current.columns)
-    
+
     # Find common columns
     common_cols = ref_cols & cur_cols
-    
+
     # Find missing columns
     ref_only = ref_cols - cur_cols
     cur_only = cur_cols - ref_cols
-    
+
     if ref_only:
         print(f"⚠️ Columns only in reference: {ref_only}")
     if cur_only:
         print(f"⚠️ Columns only in current: {cur_only}")
-    
+
     if not common_cols:
         raise ValueError("No common columns between reference and current datasets!")
-    
+
     # Keep only common columns in both dataframes
     common_cols_list = sorted(list(common_cols))
     print(f"✓ Using {len(common_cols_list)} common columns for drift detection")
-    
+
     return reference[common_cols_list], current[common_cols_list]
 
 
@@ -72,7 +73,7 @@ def run_drift():
     # ---- CRITICAL: sanitize data ----
     reference = _sanitize(reference)
     current = _sanitize(current)
-    
+
     # ---- Align columns ----
     try:
         reference, current = _align_columns(reference, current)
@@ -111,7 +112,7 @@ def run_drift():
             if "DataDrift" in m.get("metric", ""):
                 drift_result = m["result"]
                 break
-        
+
         if drift_result is None:
             print("⚠️ Could not find drift results in report")
             print(f"Available metrics: {[m.get('metric') for m in result.get('metrics', [])]}")
@@ -135,10 +136,10 @@ def run_drift():
 
         print("✅ Drift report generated successfully")
         print(f"📊 Dataset drift: {dataset_drift}, Score: {drift_score:.2%}")
-        
+
         if status["trigger_retrain"]:
             print(f"⚠️ Drift score {drift_score:.2%} exceeds threshold {DRIFT_THRESHOLD:.2%} - Retrain recommended!")
-        
+
     except Exception as e:
         print(f"⚠️ Error processing results: {e}")
 

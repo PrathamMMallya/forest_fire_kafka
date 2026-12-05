@@ -16,25 +16,21 @@ from __future__ import annotations
 
 import json
 import logging
-import math
 import os
 import sys
 import time
-from dataclasses import asdict, dataclass, field
+from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
-
-import h3
+from typing import List
 
 from streaming.mosdac_parser import (
     get_indian_region_name,
     h3_to_boundary,
-    h3_to_latlon,
-    is_in_india,
     latlon_to_h3,
 )
 
 # ---------------------------------------------------------------- config ----
+
 
 def env(name: str, default: str) -> str:
     return os.environ.get(name, default)
@@ -72,9 +68,6 @@ class Settings:
 
     # elasticsearch
     es_url: str = env("ES_URL", "http://localhost:9200")
-
-    # multi-agent chat (Flask agents API; default port 6942)
-    agents_url: str = env("AGENTS_URL", "http://localhost:6942")
 
 
 # 15 features: 7 ISRO MOSDAC Satellite Radiometric features + 8 Open-Meteo Weather features

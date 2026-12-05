@@ -1,6 +1,8 @@
+import time
+from fastapi import BackgroundTasks
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse, FileResponse
+from fastapi.responses import FileResponse
 try:
     # when running as package (python -m uvicorn inference.app:app)
     from inference.schemas import WildfireRequest, WildfireResponse
@@ -23,6 +25,8 @@ logger = logging.getLogger("inference")
 logger.setLevel(logging.DEBUG)
 
 # register an exit handler to help diagnose unexpected shutdowns
+
+
 def _on_exit():
     try:
         sys.stderr.write("INFERENCE: atexit handler called\n")
@@ -30,15 +34,19 @@ def _on_exit():
     except Exception:
         pass
 
+
 atexit.register(_on_exit)
 
 # register basic signal handlers to capture termination signals
+
+
 def _sig_handler(sig, frame):
     try:
         sys.stderr.write(f"INFERENCE: received signal {sig} ({signal.Signals(sig).name})\n")
         traceback.print_stack(frame)
     except Exception:
         pass
+
 
 for s in (signal.SIGINT, signal.SIGTERM):
     try:
@@ -54,6 +62,8 @@ app = FastAPI(
 )
 
 # startup/shutdown diagnostics
+
+
 @app.on_event("startup")
 def _startup_event():
     try:
@@ -61,12 +71,14 @@ def _startup_event():
     except Exception:
         pass
 
+
 @app.on_event("shutdown")
 def _shutdown_event():
     try:
         sys.stderr.write("INFERENCE: shutdown event - application is shutting down\n")
     except Exception:
         pass
+
 
 # Allow cross-origin requests from frontend (adjust origins as needed)
 app.add_middleware(
@@ -192,7 +204,7 @@ def list_models():
                 try:
                     for ln in mfile.read_text().splitlines():
                         if ':' in ln:
-                            k,v = ln.split(':',1)
+                            k, v = ln.split(':', 1)
                             meta[k.strip()] = v.strip().strip("'")
                 except Exception:
                     pass
@@ -223,7 +235,7 @@ def list_models():
                 "artifacts": artifacts
             })
     # sort by start_time desc
-    results.sort(key=lambda x: x.get('start_time',0), reverse=True)
+    results.sort(key=lambda x: x.get('start_time', 0), reverse=True)
     return results
 
 
@@ -253,9 +265,6 @@ def get_run_metrics(run_id: str):
                         out[m.name] = []
             return out
     raise HTTPException(status_code=404, detail="Run not found")
-    # sort by start_time desc
-    results.sort(key=lambda x: x.get('start_time',0), reverse=True)
-    return results
 
 
 @app.get("/models/{run_id}")
@@ -272,7 +281,7 @@ def get_model_run(run_id: str):
                 try:
                     for ln in mfile.read_text().splitlines():
                         if ':' in ln:
-                            k,v = ln.split(':',1)
+                            k, v = ln.split(':', 1)
                             meta[k.strip()] = v.strip().strip("'")
                 except Exception:
                     pass
@@ -307,23 +316,29 @@ def get_model_run(run_id: str):
 # -----------------------------
 # RETRAINING endpoints
 # -----------------------------
-from fastapi import BackgroundTasks
-import time
 
 RETRAIN_DIR = Path("monitoring/retrain")
 RETRAIN_DIR.mkdir(parents=True, exist_ok=True)
 RETRAIN_STATUS = RETRAIN_DIR / "status.json"
 
+
 def _do_retrain(force: bool):
     # NOTE: This is a lightweight placeholder - replace with your real pipeline trigger (Prefect/MLflow/DVC)
     import json
     now = int(time.time() * 1000)
-    s = {"status":"running","started_at":now,"force":bool(force)}
+    s = {"status": "running", "started_at": now, "force": bool(force)}
     RETRAIN_STATUS.write_text(json.dumps(s))
     # simulate run
     time.sleep(3)
-    finished = {"status":"completed","finished_at":int(time.time()*1000),"force":bool(force),"metrics":{"auc":0.66}}
+    finished = {
+        "status": "completed",
+        "finished_at": int(
+            time.time() * 1000),
+        "force": bool(force),
+        "metrics": {
+            "auc": 0.66}}
     RETRAIN_STATUS.write_text(json.dumps(finished))
+
 
 @app.post("/retrain")
 def trigger_retrain(force: bool = False, background_tasks: BackgroundTasks = None):
@@ -333,11 +348,12 @@ def trigger_retrain(force: bool = False, background_tasks: BackgroundTasks = Non
     else:
         # fallback synchronous
         _do_retrain(force)
-    return {"status":"accepted","force":force}
+    return {"status": "accepted", "force": force}
+
 
 @app.get("/retrain/status")
 def get_retrain_status():
     if not RETRAIN_STATUS.exists():
-        return {"status":"idle"}
+        return {"status": "idle"}
     import json
     return json.loads(RETRAIN_STATUS.read_text())

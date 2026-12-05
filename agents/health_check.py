@@ -10,13 +10,13 @@ import requests
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
-from agents.config import (
+from agents.config import (  # noqa: E402
     get_cohere_api_key,
     get_es_url,
     get_kafka_bootstrap,
     get_port,
 )
-from agents.search_agent import SearchAgent
+from agents.search_agent import SearchAgent  # noqa: E402
 
 
 def check_environment() -> bool:

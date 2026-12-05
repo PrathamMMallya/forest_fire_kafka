@@ -246,7 +246,8 @@ class Detector:
                 ),
                 "EMERGENCY": (
                     f"EMERGENCY: High-Intensity Spreading Fire in {rname} [Cell {cell}]. "
-                    f"FRP={eng.get('frp_mw')}MW, Wind={eng.get('wind_speed')}m/s, ΔT={eng.get('delta_t')}K. Immediate dispatch required!"
+                    f"FRP={eng.get('frp_mw')}MW, Wind={eng.get('wind_speed')}m/s, "
+                    f"ΔT={eng.get('delta_t')}K. Immediate dispatch required!"
                 ),
             }[tier],
         }

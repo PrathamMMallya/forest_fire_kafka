@@ -1,10 +1,7 @@
 """Unit tests for the India MOSDAC + Open-Meteo streaming layer (pure logic, no broker required)."""
-import math
-import sys
-from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-
+from streaming.streams_app import DedupStore, RollingStore, TumblingWindows, WeatherTableStore
+from streaming.mosdac_parser import estimate_frp, is_in_india
+from streaming.detector import classify_tier
 from streaming.common import (
     FEATURES,
     cell_boundary,
@@ -13,9 +10,11 @@ from streaming.common import (
     region_name_for,
     validate_event,
 )
-from streaming.detector import classify_tier
-from streaming.mosdac_parser import estimate_frp, is_in_india
-from streaming.streams_app import DedupStore, RollingStore, TumblingWindows, WeatherTableStore
+import math
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 
 def _good_event(**over):

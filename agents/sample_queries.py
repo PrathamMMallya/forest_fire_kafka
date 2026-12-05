@@ -172,29 +172,30 @@ if __name__ == "__main__":
     # Print sample queries for demonstration
     print("🔥 Fire Intelligence Multi-Agent System - Sample Queries")
     print("=" * 80)
-    
+
     print(f"\n📋 Total sample queries: {len(SAMPLE_QUERIES)}")
-    print(f"\n🎯 Query categories:")
+    print("\n🎯 Query categories:")
     categories = {}
     for query in SAMPLE_QUERIES:
         category = query["category"]
         categories[category] = categories.get(category, 0) + 1
         print(f"   • {category}: {categories[category]}")
-    
+
     print(f"\n📊 Average query complexity: {sum(q['complexity'] for q in SAMPLE_QUERIES) / len(SAMPLE_QUERIES):.1f}")
-    
-    print(f"\n⏱️  Average estimated processing time: {sum(q['estimated_time_ms'] for q in SAMPLE_QUERIES) / len(SAMPLE_QUERIES):.0f}ms")
-    
-    print(f"\n🔍 Expected result types:")
+
+    avg_ms = sum(q['estimated_time_ms'] for q in SAMPLE_QUERIES) / len(SAMPLE_QUERIES)
+    print(f"\n⏱️  Average estimated processing time: {avg_ms:.0f}ms")
+
+    print("\n🔍 Expected result types:")
     result_types = {}
     for query in SAMPLE_QUERIES:
         result_type = query["expected_result_type"]
         result_types[result_type] = result_types.get(result_type, 0) + 1
         print(f"   • {result_type}: {result_types[result_type]}")
-    
-    print(f"\n💡 Usage:")
-    print(f"   • Use these queries to test the agent system")
-    print(f"   • Modify queries to test different scenarios")
-    print(f"   • Combine queries for complex multi-agent workflows")
-    print(f"   • Reference NL_PATTERNS for query type classification")
-    print(f"   • Use EXPECTED_RESPONSES for response format validation")
+
+    print("\n💡 Usage:")
+    print("   • Use these queries to test the agent system")
+    print("   • Modify queries to test different scenarios")
+    print("   • Combine queries for complex multi-agent workflows")
+    print("   • Reference NL_PATTERNS for query type classification")
+    print("   • Use EXPECTED_RESPONSES for response format validation")

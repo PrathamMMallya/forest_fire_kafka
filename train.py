@@ -18,8 +18,8 @@ def main():
     # LOAD SPLITS
     # -----------------------
     train_df = pd.read_parquet("Data/processed/train.parquet")
-    val_df   = pd.read_parquet("Data/processed/val.parquet")
-    test_df  = pd.read_parquet("Data/processed/test.parquet")
+    val_df = pd.read_parquet("Data/processed/val.parquet")
+    test_df = pd.read_parquet("Data/processed/test.parquet")
 
     X_train = train_df[data_config.features]
     y_train = train_df["Wildfire"]

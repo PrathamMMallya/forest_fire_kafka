@@ -11,7 +11,8 @@ import time
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
-from .config import get_model
+from .config import REFERENCE_NOW, get_model
+from .interaction_log import log_interaction
 from .search_agent import SearchAgent
 
 
@@ -43,10 +44,24 @@ class DataExecutionAgent:
 
         steps: List[Dict[str, Any]] = list(plan.get("steps") or [])
         context: Dict[str, Any] = {"previous": []}
+        log_interaction(
+            "execution_plan_received",
+            agent="DataExecutionAgent",
+            plan_id=plan.get("query_id"),
+            original_query=plan.get("original_query"),
+            plan=plan,
+        )
 
         for step in steps:
             step_started = time.time()
             step_id = step.get("step_id", "unknown")
+            log_interaction(
+                "execution_step_started",
+                agent="DataExecutionAgent",
+                plan_id=plan.get("query_id"),
+                step_id=step_id,
+                step=step,
+            )
             try:
                 step_result = self._execute_step(step, plan, context)
                 entry = {
@@ -61,6 +76,14 @@ class DataExecutionAgent:
                 source = step_result.get("data_source")
                 if source:
                     result["data_sources"][source] = step_result
+                log_interaction(
+                    "execution_step_result",
+                    agent="DataExecutionAgent",
+                    plan_id=plan.get("query_id"),
+                    step_id=step_id,
+                    status="completed",
+                    result=step_result,
+                )
             except Exception as exc:
                 result["steps_completed"].append(
                     {
@@ -71,9 +94,21 @@ class DataExecutionAgent:
                         "error": str(exc),
                     }
                 )
+                log_interaction(
+                    "execution_step_result",
+                    agent="DataExecutionAgent",
+                    plan_id=plan.get("query_id"),
+                    step_id=step_id,
+                    status="failed",
+                    error=str(exc),
+                )
 
         result["aggregated"] = self._aggregate(result["steps_completed"])
-        result["status"] = "completed"
+        completed = result["aggregated"]["steps_ok"]
+        failed = result["aggregated"]["steps_failed"]
+        result["status"] = (
+            "completed" if failed == 0 else "failed" if completed == 0 else "partial"
+        )
         result["total_time_ms"] = (time.time() - started) * 1000
         result["summary"] = self._summarize(result, plan)
         result["finished_at"] = datetime.now(timezone.utc).isoformat()
@@ -120,7 +155,6 @@ class DataExecutionAgent:
         self, params: Dict[str, Any], plan: Dict[str, Any], context: Dict[str, Any]
     ) -> Dict[str, Any]:
         es_params = self._time_params(params)
-        es_params["q"] = plan.get("original_query")
         es = self.search.handle_request({"action": "es_search", "parameters": es_params})
         kafka = self.search.handle_request(
             {
@@ -175,7 +209,10 @@ class DataExecutionAgent:
     def _spatial(
         self, params: Dict[str, Any], plan: Dict[str, Any], context: Dict[str, Any]
     ) -> Dict[str, Any]:
-        es_params: Dict[str, Any] = {"size": 50, "q": plan.get("original_query")}
+        # The user's full question is not alert text. SearchAgent derives
+        # structured geo filters from it; matching the whole question against
+        # `message` produces false empty results.
+        es_params: Dict[str, Any] = {"size": 50}
         if params.get("geo_distance"):
             es_params["geo_distance"] = params["geo_distance"]
         # Let SearchAgent parse city/radius from the original query
@@ -451,7 +488,7 @@ class DataExecutionAgent:
         if params.get("tiers"):
             out["tiers"] = params["tiers"]
         rng = params.get("range")
-        now_ms = int(time.time() * 1000)
+        now_ms = int(REFERENCE_NOW.timestamp() * 1000)
         mapping = {"1d": 1, "7d": 7, "30d": 30, "24h": 1}
         if rng in mapping:
             days = mapping[rng]

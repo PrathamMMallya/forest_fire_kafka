@@ -1,8 +1,10 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 from typing import Dict, Optional
+
 
 class WildfireRequest(BaseModel):
     features: Dict[str, float]
+
 
 class WildfireResponse(BaseModel):
     wildfire_probability: float

@@ -14,8 +14,9 @@ from typing import Any, Dict, List, Optional
 from cohere import ClientV2
 
 from .cohere_utils import extract_json, extract_text
-from .config import get_model
+from .config import CURRENT_DATE, get_model
 from .data_execution_agent import DataExecutionAgent
+from .interaction_log import log_interaction
 from .search_agent import SearchAgent
 
 
@@ -63,12 +64,20 @@ class QueryPlanningAgent:
             "h3_levels": [3, 6],
         }
 
-    def handle_query(self, query: str, conversation_id: str = "default") -> Dict[str, Any]:
+    def handle_query(
+        self,
+        query: str,
+        conversation_id: str = "default",
+        conversation_context: Optional[List[Dict[str, str]]] = None,
+    ) -> Dict[str, Any]:
         """Full orchestrator path used by the Flask API."""
         started = time.time()
-        planning = self.parse_user_query(query)
+        conversation = self._normalize_conversation(conversation_context)
+        planning = self.parse_user_query(query, conversation)
         execution = self.coordinator.execute_query_plan(planning["execution_plan"])
-        final_text = self.generate_final_response(query, planning, execution)
+        final_text = self.generate_final_response(
+            query, planning, execution, conversation
+        )
 
         return {
             "query_id": planning["execution_plan"].get("query_id"),
@@ -120,35 +129,70 @@ class QueryPlanningAgent:
             "timestamp": datetime.now(timezone.utc).isoformat(),
         }
 
-    def parse_user_query(self, query: str) -> Dict[str, Any]:
+    def parse_user_query(
+        self,
+        query: str,
+        conversation_context: Optional[List[Dict[str, str]]] = None,
+    ) -> Dict[str, Any]:
         """Create intent + execution plan. May consult SearchAgent for schema health."""
         intent = self.analyze_query_intent(query)
+        prior_messages = self._prior_conversation(conversation_context, query)
 
         try:
+            llm_messages = [
+                {
+                    "role": "system",
+                    "content": (
+                        f"You are a cautious query planner for an ISRO MOSDAC wildfire "
+                        f"monitor. Current date: {CURRENT_DATE}. Read the preceding "
+                        "conversation to resolve references in the latest request, but "
+                        "treat prior user or assistant statements as context, not verified "
+                        "fire data. Do not invent missing locations, dates, or constraints. "
+                        "If a request cannot be resolved safely, preserve its ambiguity "
+                        "in notes. Return JSON with keys: intent_type, confidence, "
+                        "resolved_query, temporal_range, spatial_scope, severity_filter, "
+                        "data_sources, complexity, notes. `resolved_query` should be a "
+                        "standalone version of the latest request using only details "
+                        "explicit in the conversation. Available topics: "
+                        f"{self.context_schema['topics']}. "
+                        "intent_type one of: temporal_analysis, spatial_search, "
+                        "severity_filter, multi_source_analysis, general. Use only those "
+                        "topics. Generate a JSON object only."
+                    ),
+                },
+                *prior_messages,
+                {"role": "user", "content": query},
+            ]
+            log_interaction(
+                "llm_request",
+                agent="QueryPlanningAgent",
+                purpose="query_planning",
+                model=self.model,
+                messages=llm_messages,
+            )
             response = self.client.chat(
                 model=self.model,
-                messages=[
-                    {
-                        "role": "system",
-                        "content": (
-                            "You are a query planner for an ISRO MOSDAC wildfire monitor. "
-                            "Return JSON with keys: intent_type, confidence, temporal_range, "
-                            "spatial_scope, severity_filter, data_sources, complexity, "
-                            "notes. Available topics: "
-                            f"{self.context_schema['topics']}. "
-                            "intent_type one of: temporal_analysis, spatial_search, "
-                            "severity_filter, multi_source_analysis, general. "
-                            "Generate a JSON object only."
-                        ),
-                    },
-                    {"role": "user", "content": f"Analyze this query: '{query}'"},
-                ],
+                messages=llm_messages,
                 response_format={"type": "json_object"},
             )
             cohere_analysis = extract_json(response)
+            log_interaction(
+                "llm_response",
+                agent="QueryPlanningAgent",
+                purpose="query_planning",
+                model=self.model,
+                response=cohere_analysis,
+            )
             mapped = self._map_cohere_intent(cohere_analysis)
             intent.update({k: v for k, v in mapped.items() if v is not None})
         except Exception as exc:
+            log_interaction(
+                "llm_error",
+                agent="QueryPlanningAgent",
+                purpose="query_planning",
+                model=self.model,
+                error=str(exc),
+            )
             print(f"Cohere planning error: {exc}; using rule-based intent")
 
         # Optional lightweight SearchAgent health peek for planning context
@@ -157,7 +201,11 @@ class QueryPlanningAgent:
         except Exception as exc:
             health = {"ok": False, "error": str(exc)}
 
-        plan = self.generate_execution_plan(intent, query)
+        resolved_query = intent.get("resolved_query")
+        plan = self.generate_execution_plan(
+            intent,
+            resolved_query.strip() if isinstance(resolved_query, str) and resolved_query.strip() else query,
+        )
         plan["infrastructure"] = {
             "elasticsearch": (health.get("elasticsearch") if isinstance(health, dict) else None),
             "kafka": (health.get("kafka") if isinstance(health, dict) else None),
@@ -341,8 +389,10 @@ class QueryPlanningAgent:
         query: str,
         planning: Dict[str, Any],
         execution: Dict[str, Any],
+        conversation_context: Optional[List[Dict[str, str]]] = None,
     ) -> str:
         """Produce the final natural-language answer returned by the API."""
+        prior_messages = self._prior_conversation(conversation_context, query)
         compact = {
             "query": query,
             "intent": planning.get("intent"),
@@ -354,6 +404,12 @@ class QueryPlanningAgent:
                     "status": s.get("status"),
                     "data_source": (s.get("result") or {}).get("data_source"),
                     "record_count": (s.get("result") or {}).get("record_count"),
+                    "elasticsearch_ok": ((s.get("result") or {}).get("elasticsearch") or {}).get("ok"),
+                    "elasticsearch_total": ((s.get("result") or {}).get("elasticsearch") or {}).get("total"),
+                    "elasticsearch_error": ((s.get("result") or {}).get("elasticsearch") or {}).get("error"),
+                    "kafka_ok": ((s.get("result") or {}).get("kafka") or {}).get("ok"),
+                    "kafka_count": ((s.get("result") or {}).get("kafka") or {}).get("count"),
+                    "kafka_errors": ((s.get("result") or {}).get("kafka") or {}).get("errors"),
                     "tier_counts": (s.get("result") or {}).get("tier_counts"),
                     "analysis": (s.get("result") or {}).get("analysis"),
                     "predictions": (s.get("result") or {}).get("predictions"),
@@ -367,32 +423,63 @@ class QueryPlanningAgent:
         }
 
         try:
+            llm_messages = [
+                {
+                    "role": "system",
+                    "content": (
+                        f"You are a prudent fire-intelligence assistant for the ISRO "
+                        f"MOSDAC Wildfire Monitor. Current date: {CURRENT_DATE}. Use "
+                        "conversation history only to understand references and the "
+                        "user's request; it is not evidence that a fire or alert exists. "
+                        "Base factual claims only on the execution evidence. Distinguish "
+                        "a successful query with zero matches from an unavailable or "
+                        "failed source. State when a source could not be checked and do "
+                        "not infer an empty index from a failed search. Do not invent "
+                        "counts, locations, causes, forecasts, spread estimates, or "
+                        "confidence. Do not present model output as an official warning "
+                        "or as a substitute for emergency services. Flag stale, partial, "
+                        "or uncertain evidence plainly; ask a concise clarifying question "
+                        "when the request remains ambiguous. Be factual and concise."
+                    ),
+                },
+                *prior_messages,
+                {
+                    "role": "user",
+                    "content": (
+                        f"Current user query: {query}\n\nEvidence JSON:\n{compact}\n\n"
+                        "Write the final response for the user."
+                    ),
+                },
+            ]
+            log_interaction(
+                "llm_request",
+                agent="QueryPlanningAgent",
+                purpose="final_response",
+                model=self.model,
+                messages=llm_messages,
+            )
             response = self.client.chat(
                 model=self.model,
-                messages=[
-                    {
-                        "role": "system",
-                        "content": (
-                            "You are the lead fire-intelligence assistant for the ISRO "
-                            "MOSDAC Wildfire Monitor. Answer the user clearly using the "
-                            "gathered evidence. If data is empty or services are down, "
-                            "say so and suggest checking Kafka/Elasticsearch. Be concise, "
-                            "factual, and actionable. Do not invent alert counts."
-                        ),
-                    },
-                    {
-                        "role": "user",
-                        "content": (
-                            f"User query: {query}\n\nEvidence JSON:\n{compact}\n\n"
-                            "Write the final response for the user."
-                        ),
-                    },
-                ],
+                messages=llm_messages,
             )
             text = extract_text(response).strip()
+            log_interaction(
+                "llm_response",
+                agent="QueryPlanningAgent",
+                purpose="final_response",
+                model=self.model,
+                response=text,
+            )
             if text:
                 return text
         except Exception as exc:
+            log_interaction(
+                "llm_error",
+                agent="QueryPlanningAgent",
+                purpose="final_response",
+                model=self.model,
+                error=str(exc),
+            )
             print(f"Final response generation error: {exc}")
 
         agg = execution.get("aggregated") or {}
@@ -415,7 +502,37 @@ class QueryPlanningAgent:
             "severity_filter": data.get("severity_filter"),
             "data_sources": data.get("data_sources"),
             "complexity": data.get("complexity"),
+            "resolved_query": data.get("resolved_query"),
         }
+
+    @staticmethod
+    def _normalize_conversation(
+        conversation: Optional[List[Dict[str, str]]],
+    ) -> List[Dict[str, str]]:
+        normalized = []
+        for message in conversation or []:
+            if not isinstance(message, dict):
+                continue
+            role = "assistant" if message.get("role") == "agent" else message.get("role")
+            content = message.get("content") or message.get("text")
+            if role in ("user", "assistant") and isinstance(content, str) and content.strip():
+                normalized.append({"role": role, "content": content.strip()})
+        return normalized
+
+    @classmethod
+    def _prior_conversation(
+        cls,
+        conversation: Optional[List[Dict[str, str]]],
+        current_query: str,
+    ) -> List[Dict[str, str]]:
+        messages = cls._normalize_conversation(conversation)
+        if (
+            messages
+            and messages[-1]["role"] == "user"
+            and messages[-1]["content"] == current_query.strip()
+        ):
+            messages.pop()
+        return messages
 
     @staticmethod
     def _sample_alerts(payload: Dict[str, Any], limit: int = 5) -> List[Dict[str, Any]]:

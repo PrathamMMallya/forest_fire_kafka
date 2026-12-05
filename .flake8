@@ -1,3 +1,9 @@
 [flake8]
 max-line-length = 120
 extend-ignore = E203, W503
+exclude = .venv
+per-file-ignores =
+    mdapi.py:E501
+    presentation/build_ppt.py:E501
+    presentation/make_diagram.py:E501
+    streaming/api.py:E501

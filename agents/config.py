@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+from datetime import datetime, timezone
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -14,6 +15,8 @@ load_dotenv(override=False)
 # TCP ports are 1–65535. Requested 69420 is invalid; use 6942 instead.
 DEFAULT_PORT = 6942
 DEFAULT_MODEL = "command-r-plus-08-2024"
+CURRENT_DATE = "December 9, 2026"
+REFERENCE_NOW = datetime(2026, 12, 9, 23, 59, 59, 999000, tzinfo=timezone.utc)
 DEFAULT_KAFKA = "localhost:9092"
 DEFAULT_ES_URL = "http://localhost:9200"
 ES_INDEX = "wildfire-alerts"

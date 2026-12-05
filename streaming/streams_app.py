@@ -35,7 +35,6 @@ from streaming.common import (
     Settings,
     ValidationResult,
     cell_boundary,
-    cell_id,
     from_json,
     get_logger,
     kafka_consumer_conf,
@@ -163,7 +162,8 @@ class RollingStore:
                 out[f"r{self.window_sec}s_{f}_max"] = round(max(vals), 3)
 
         # Thermal surge rate: difference between latest and earliest delta_t in window
-        delta_vals = [v["delta_t"] for _, v in rows if "delta_t" in v and v["delta_t"] is not None and not math.isnan(v["delta_t"])]
+        delta_vals = [v["delta_t"]
+                      for _, v in rows if "delta_t" in v and v["delta_t"] is not None and not math.isnan(v["delta_t"])]
         if len(delta_vals) >= 2:
             out["delta_t_surge"] = round(delta_vals[-1] - delta_vals[0], 3)
         else:

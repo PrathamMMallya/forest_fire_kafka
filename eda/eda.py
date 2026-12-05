@@ -6,16 +6,16 @@ Data priority:
 
 Produces 13 charts in eda/charts/ and a numeric summary in eda/eda_summary.txt.
 """
+from streaming.mosdac_parser import get_indian_region_name
+from streaming.common import FEATURES
+from matplotlib.colors import LinearSegmentedColormap
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
 from pathlib import Path
 import matplotlib
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt
-import numpy as np
-import pandas as pd
-from matplotlib.colors import LinearSegmentedColormap
 
-from streaming.common import FEATURES
-from streaming.mosdac_parser import get_indian_region_name
 
 # ---------------------------------------------------------------- style ----
 SURFACE = "#fcfcfb"
@@ -141,7 +141,7 @@ def c01_class_balance(df):
         ax1.text(
             i,
             v + len(df) * 0.015,
-            f"{v:,}\n({v/len(df)*100:.1f}%)",
+            f"{v:,}\n({v / len(df) * 100:.1f}%)",
             ha="center",
             va="bottom",
             fontweight="bold",
@@ -166,7 +166,7 @@ def c01_class_balance(df):
     tidy(ax2, "Class share breakdown", "Recall-first tuning required")
     fig.tight_layout()
     save(fig, "01_class_balance.png")
-    note(f"CLASS: pos={pos:,} ({pos/len(df)*100:.2f}%), neg={neg:,}")
+    note(f"CLASS: pos={pos:,} ({pos / len(df) * 100:.2f}%), neg={neg:,}")
 
 
 def c02_missing(df):

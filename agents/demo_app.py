@@ -9,8 +9,8 @@ import sys
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
-from agents.agent_loop import FireIntelligenceAgentLoop
-from agents.config import get_cohere_api_key
+from agents.agent_loop import FireIntelligenceAgentLoop  # noqa: E402
+from agents.config import get_cohere_api_key  # noqa: E402
 
 
 def load_queries():

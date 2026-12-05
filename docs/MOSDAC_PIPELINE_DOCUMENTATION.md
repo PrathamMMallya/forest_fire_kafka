@@ -50,7 +50,7 @@ flowchart TD
 
     subgraph Sinks ["5. Storage, Monitoring & Visualization"]
         ES["Elasticsearch 8.15<br/>(wildfire-alerts Index, geo_point)"]
-        DASH["FastAPI Monitoring API (:9992)<br/>• JSON /api/* Endpoints<br/>• Real-Time SSE Stream<br/>• Prometheus /metrics"]
+        DASH["FastAPI 3D India Globe (:9991)<br/>• MapLibre GL 3D Terrain<br/>• Real-Time SSE Stream<br/>• Prometheus /metrics"]
         NOTIF["Emergency Dispatcher<br/>(Console / Webhook)"]
     end
 
@@ -227,9 +227,8 @@ docker compose -f deploy/docker-compose.yml --profile app up -d
 docker compose -f deploy/docker-compose.yml stop dashboard
 docker compose -f deploy/docker-compose.yml start dashboard
 
-# 3. Open the monitoring API / React dashboard
-# API:     http://localhost:9992/api/stats
-# Dashboard: http://localhost:9991 (cd frontend/react-app && npm run dev)
+# 3. Open the 3D India Satellite Dashboard
+# http://localhost:9991
 ```
 
 ### Option B: Switching Producer Modes & Speeds

@@ -108,7 +108,7 @@ def create_spatial_sequences(
     X, y = [], []
 
     for i in range(len(sequences) - seq_len + 1):
-        X.append(sequences[i : i + seq_len])
+        X.append(sequences[i: i + seq_len])
         y.append(labels[i + seq_len - 1])
 
     X = np.stack(X).transpose(0, 1, 4, 2, 3)  # (N, T, C, H, W)

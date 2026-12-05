@@ -10,10 +10,23 @@ import React, {
 // - dev: Vite proxies `/agent` -> http://localhost:6942 (see vite.config.js)
 // - override with VITE_AGENT_URL for other deployments
 const DEFAULT_AGENT_URL = import.meta.env.VITE_AGENT_URL || '/agent'
+const CONVERSATION_STORAGE_KEY = 'fire-intelligence-conversation-id'
+
+function getConversationId() {
+  try {
+    const existing = window.sessionStorage.getItem(CONVERSATION_STORAGE_KEY)
+    if (existing) return existing
+    const created = `chat_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`
+    window.sessionStorage.setItem(CONVERSATION_STORAGE_KEY, created)
+    return created
+  } catch {
+    return `chat_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`
+  }
+}
 
 function Chat({
   apiUrl = DEFAULT_AGENT_URL,
-  onClose = () => {}
+  onClose
 }) {
   const agentBase = String(apiUrl || DEFAULT_AGENT_URL).replace(/\/$/, '')
 
@@ -23,8 +36,7 @@ function Chat({
   const [connectionStatus, setConnectionStatus] = useState('Connecting...')
 
   const [conversationId] = useState(
-    () =>
-      `chat_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`
+    getConversationId
   )
 
   const abortRef = useRef(null)
@@ -124,6 +136,13 @@ function Chat({
 
     const controller = new AbortController()
     abortRef.current = controller
+    const conversation = messages
+      .filter(msg => (msg.type === 'user' || msg.type === 'agent') && typeof msg.text === 'string')
+      .map(msg => ({
+        role: msg.type === 'agent' ? 'assistant' : 'user',
+        content: msg.text
+      }))
+    conversation.push({ role: 'user', content: trimmed })
 
     try {
       const res = await fetch(`${agentBase}/query`, {
@@ -131,7 +150,8 @@ function Chat({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           query: trimmed,
-          conversation_id: conversationId
+          conversation_id: conversationId,
+          conversation
         }),
         signal: controller.signal
       })
@@ -184,6 +204,7 @@ function Chat({
   }, [
     input,
     loading,
+    messages,
     agentBase,
     conversationId,
     addMessage,
@@ -251,20 +272,22 @@ function Chat({
           </div>
         </div>
 
-        <button
-          onClick={onClose}
-          title="Close chat"
-          style={{
-            background: 'transparent',
-            border: 'none',
-            color: '#aaa',
-            fontSize: '1.4rem',
-            cursor: 'pointer',
-            padding: '2px 8px'
-          }}
-        >
-          ×
-        </button>
+        {onClose && (
+          <button
+            onClick={onClose}
+            title="Close chat"
+            style={{
+              background: 'transparent',
+              border: 'none',
+              color: '#aaa',
+              fontSize: '1.4rem',
+              cursor: 'pointer',
+              padding: '2px 8px'
+            }}
+          >
+            ×
+          </button>
+        )}
       </div>
 
       {/* Messages */}

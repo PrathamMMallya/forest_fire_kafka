@@ -1,27 +1,28 @@
 import { defineConfig } from 'vite'
 
-// Vite config with dev proxy so `/api/*` routes are forwarded to local inference server
-// and `/agent/*` routes are forwarded to the agent loop Flask app (port 6942)
+const streamingApi = process.env.STREAMING_API_URL || 'http://localhost:9992'
+const agentsApi = process.env.AGENTS_API_URL || 'http://localhost:6942'
+
 export default defineConfig({
   server: {
+    host: '0.0.0.0',
     port: 9991,
+    strictPort: true,
     proxy: {
-      '/api': {
-        target: 'http://localhost:8000',
+      '/dashboard': {
+        target: streamingApi,
         changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api/, '')
+        rewrite: () => '/',
+      },
+      '/api': {
+        target: streamingApi,
+        changeOrigin: true,
       },
       '/agent': {
-        target: 'http://localhost:6942',
+        target: agentsApi,
         changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/agent/, '')
+        rewrite: (path) => path.replace(/^\/agent/, ''),
       },
-      // streaming monitoring API (JSON + SSE) on :9992 — used by the 3D map page
-      '/stream': {
-        target: 'http://localhost:9992',
-        changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/stream/, '')
-      }
-    }
-  }
+    },
+  },
 })

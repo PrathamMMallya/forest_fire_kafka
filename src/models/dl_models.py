@@ -2,6 +2,7 @@
 import torch
 import torch.nn as nn
 
+
 class LSTMModel(nn.Module):
     def __init__(self, input_size, hidden=128, layers=2):
         super().__init__()
@@ -15,11 +16,12 @@ class LSTMModel(nn.Module):
         out, _ = self.lstm(x)
         return self.sig(self.fc(out[:, -1])).squeeze(-1)
 
+
 class ConvLSTMCell(nn.Module):
     def __init__(self, in_c, hidden, k=3):
         super().__init__()
         pad = k // 2
-        self.conv = nn.Conv2d(in_c + hidden, 4*hidden, k, padding=pad)
+        self.conv = nn.Conv2d(in_c + hidden, 4 * hidden, k, padding=pad)
 
     def forward(self, x, state):
         h, c = state
@@ -31,17 +33,18 @@ class ConvLSTMCell(nn.Module):
         h_next = o * torch.tanh(c_next)
         return h_next, c_next
 
-    @staticmethod
-    def init_hidden(batch_size, shape, device):
+    def init_hidden(self, batch_size, shape, device):
+        hidden = self.conv.out_channels // 4
         h, w = shape
         return (torch.zeros(batch_size, hidden, h, w, device=device),
                 torch.zeros(batch_size, hidden, h, w, device=device))
+
 
 class ConvLSTM(nn.Module):
     def __init__(self, in_c, hidden=[64, 32], k=3):
         super().__init__()
         self.cells = nn.ModuleList([
-            ConvLSTMCell(in_c if i == 0 else hidden[i-1], h, k)
+            ConvLSTMCell(in_c if i == 0 else hidden[i - 1], h, k)
             for i, h in enumerate(hidden)
         ])
         self.out = nn.Conv2d(hidden[-1], 1, 1)
